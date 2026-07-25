@@ -1,0 +1,72 @@
+import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import "./globals.css";
+
+const title = "강화순무클럽";
+const description =
+  "강화도 곳곳에서 먼저 온 사람의 마음을 만나고, 나만의 순무를 한 포기 심어보세요.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const requestHeaders = await headers();
+  const host =
+    requestHeaders.get("x-forwarded-host") ??
+    requestHeaders.get("host") ??
+    "localhost:3000";
+  const protocol =
+    requestHeaders.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") ? "http" : "https");
+  const metadataBase = new URL(`${protocol}://${host}`);
+
+  return {
+    metadataBase,
+    title,
+    description,
+    applicationName: title,
+    alternates: { canonical: "/" },
+    icons: {
+      icon: "/assets/turnips/turnip-main%20purple.png",
+      apple: "/assets/turnips/turnip-main%20purple.png",
+    },
+    openGraph: {
+      type: "website",
+      locale: "ko_KR",
+      siteName: title,
+      title,
+      description,
+      url: "/",
+      images: [
+        {
+          url: "/og.png",
+          width: 1200,
+          height: 630,
+          alt: "강화순무클럽 — 강화도에 마음을 심는 디지털 방명록",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/og.png"],
+    },
+  };
+}
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FFF9EC",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="ko">
+      <body>{children}</body>
+    </html>
+  );
+}

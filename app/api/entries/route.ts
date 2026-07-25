@@ -1,0 +1,156 @@
+import { ensureSchema, getD1 } from "../../../db";
+
+const PLACE_IDS = new Set([
+  "sochang",
+  "jouyang",
+  "cathedral",
+  "dongmun",
+  "gwangseong",
+  "daeryong",
+]);
+const TURNIPS = new Set([
+  "purple",
+  "deep",
+  "pink",
+  "red",
+  "orange",
+  "yellow",
+  "blue",
+]);
+
+type EntryRow = {
+  id: string;
+  placeId: string;
+  nickname: string;
+  text: string;
+  turnip: string;
+  leaf: number;
+  date: string;
+};
+
+function json(data: unknown, init?: ResponseInit) {
+  const headers = new Headers(init?.headers);
+  headers.set("Cache-Control", "no-store");
+  return Response.json(data, { ...init, headers });
+}
+
+function requestIsSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  return !origin || origin === new URL(request.url).origin;
+}
+
+function koreaDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+async function readSmallJson(request: Request) {
+  const raw = await request.text();
+  if (raw.length > 4096) throw new Error("payload-too-large");
+  return JSON.parse(raw) as Record<string, unknown>;
+}
+
+export async function GET() {
+  try {
+    await ensureSchema();
+    const result = await getD1()
+      .prepare(
+        `SELECT
+          id,
+          place_id AS placeId,
+          nickname,
+          content AS text,
+          turnip,
+          leaf,
+          entry_date AS date
+        FROM entries
+        ORDER BY created_at DESC
+        LIMIT 300`,
+      )
+      .all<EntryRow>();
+
+    return json({ entries: result.results ?? [] });
+  } catch (error) {
+    console.error("entries GET failed", error);
+    return json(
+      { error: "공유 순무를 불러오지 못했습니다." },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  if (!requestIsSameOrigin(request)) {
+    return json({ error: "허용되지 않은 요청입니다." }, { status: 403 });
+  }
+
+  try {
+    const payload = await readSmallJson(request);
+    const placeId = typeof payload.placeId === "string" ? payload.placeId : "";
+    const nickname =
+      typeof payload.nickname === "string" ? payload.nickname.trim() : "";
+    const text = typeof payload.text === "string" ? payload.text.trim() : "";
+    const turnip = typeof payload.turnip === "string" ? payload.turnip : "";
+    const leaf = Number(payload.leaf);
+
+    if (!PLACE_IDS.has(placeId)) {
+      return json({ error: "올바른 장소를 선택해 주세요." }, { status: 400 });
+    }
+    if (!nickname || nickname.length > 40) {
+      return json({ error: "닉네임을 확인해 주세요." }, { status: 400 });
+    }
+    if (!text || text.length > 100) {
+      return json(
+        { error: "마음은 1자 이상 100자 이하로 적어 주세요." },
+        { status: 400 },
+      );
+    }
+    if (!TURNIPS.has(turnip) || !Number.isInteger(leaf) || leaf < 0 || leaf > 8) {
+      return json({ error: "순무 모양을 확인해 주세요." }, { status: 400 });
+    }
+
+    await ensureSchema();
+    const entry: EntryRow = {
+      id: `entry-${crypto.randomUUID()}`,
+      placeId,
+      nickname,
+      text,
+      turnip,
+      leaf,
+      date: koreaDate(),
+    };
+    const createdAt = Date.now();
+
+    await getD1()
+      .prepare(
+        `INSERT INTO entries
+          (id, place_id, nickname, content, turnip, leaf, entry_date, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        entry.id,
+        entry.placeId,
+        entry.nickname,
+        entry.text,
+        entry.turnip,
+        entry.leaf,
+        entry.date,
+        createdAt,
+      )
+      .run();
+
+    return json({ entry }, { status: 201 });
+  } catch (error) {
+    console.error("entries POST failed", error);
+    const status =
+      error instanceof Error && error.message === "payload-too-large" ? 413 : 500;
+    return json(
+      { error: status === 413 ? "요청 내용이 너무 큽니다." : "순무를 저장하지 못했습니다." },
+      { status },
+    );
+  }
+}

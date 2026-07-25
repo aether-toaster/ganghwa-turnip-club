@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+test("contains Korean production metadata, content, and security headers", async () => {
+  const [layout, turnipApp, worker] = await Promise.all([
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/TurnipApp.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../worker/index.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(layout, /<html lang="ko">/);
+  assert.match(layout, /const title = "강화순무클럽"/);
+  assert.match(layout, /강화도 곳곳에서 먼저 온 사람의 마음을 만나고/);
+  assert.match(layout, /\/og\.png/);
+  assert.match(turnipApp, /순무밭 둘러보기/);
+  assert.doesNotMatch(turnipApp, /codex-preview|SkeletonPreview|Building your site/i);
+  assert.match(worker, /"X-Content-Type-Options", "nosniff"/);
+  assert.match(worker, /"X-Frame-Options", "DENY"/);
+  assert.match(worker, /Content-Security-Policy/);
+});
+
+test("uses shared storage and production location paths", async () => {
+  const [app, data, hosting] = await Promise.all([
+    readFile(new URL("../public/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/data.js", import.meta.url), "utf8"),
+    readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
+  ]);
+
+  assert.doesNotMatch(app, /localStorage|SIM_LOCATIONS|SHOW_TEST_TOOLS/);
+  assert.match(app, /fetch\('\/api\/entries'/);
+  assert.doesNotMatch(app, /api\/reports|신고/);
+  assert.doesNotMatch(data, /임시 값|REPORT_ENDPOINT|SIM_LOCATIONS/);
+  const hostingConfig = JSON.parse(hosting);
+  assert.equal(hostingConfig.d1, "DB");
+  assert.equal(hostingConfig.r2, null);
+  assert.match(hostingConfig.project_id, /^appgprj_/);
+});

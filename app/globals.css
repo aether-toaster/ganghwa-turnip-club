@@ -1,0 +1,977 @@
+/* ============================================================
+   styles.css — 강화순무클럽 프로토타입 스타일
+   ------------------------------------------------------------
+   [1] 색·크기 기본값      [2] 공통 요소      [3] 일러스트 placeholder
+   [4] 홈    [5] 순무밭    [6] 바텀시트       [7] 심기 / 완료
+   ============================================================ */
+
+/* ---------- [1] 색·크기 기본값 ---------- */
+:root {
+  --purple:      #743B86;
+  --purple-deep: #54275F;
+  --lavender:    #E9DCEF;
+  --paper:       #FFF9EC;
+  --card:        #FFFEF8;
+  --earth:       #8B5B3E;
+  --earth-deep:  #6B442D;
+  --leaf:        #397A57;
+  --leaf-light:  #57996F;
+  --ink:         #302B2A;
+  --ink-sub:     #756D68;
+
+  --maxw: 480px;              /* 최대 콘텐츠 너비 */
+  --pad: 20px;                /* 좌우 여백 */
+  --radius: 18px;
+
+  --shadow-soft: 0 2px 10px rgba(48, 43, 42, .06);
+  --shadow-card: 0 10px 30px rgba(84, 39, 95, .10);
+
+  --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+          'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+
+  /* 일러스트 가로:세로 비율 (assets 이미지 실제 비율에 맞춘 값)
+     그림을 다른 비율로 새로 그리면 이 두 값만 바꾸면 됩니다. */
+  --ratio-turnip: 485 / 900;
+  --ratio-leaf:   384 / 520;
+
+  --ease: cubic-bezier(.22, .8, .3, 1);
+}
+
+* { box-sizing: border-box; }
+
+.turnip-app-shell { display: contents; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: #EFE7D6;                 /* 데스크톱 바깥 배경 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 모바일 화면 박스 (데스크톱에서는 가운데 정렬) */
+.phone {
+  position: relative;
+  width: 100%;
+  max-width: var(--maxw);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--paper);
+  /* 종이 질감 (아주 옅은 얼룩) */
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(139, 91, 62, .05) 0, transparent 42%),
+    radial-gradient(circle at 82% 78%, rgba(116, 59, 134, .05) 0, transparent 45%);
+}
+
+@media (min-width: 520px) {
+  .phone {
+    height: min(880px, 100dvh);
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(48, 43, 42, .18);
+  }
+}
+
+/* ---------- 화면(스크린) 공통 ---------- */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  animation: screenIn .28s var(--ease) both;
+}
+.screen[hidden] { display: none; }
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.screen__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 var(--pad);
+}
+
+.screen__footer {
+  flex: 0 0 auto;
+  padding: 12px var(--pad) calc(18px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 6px;
+}
+.screen__footer--float { padding-top: 22px; }
+.screen__footer--soil {
+  background: none;
+  padding-top: 8px;
+}
+
+/* ---------- [2] 공통 요소 ---------- */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 999px;
+  padding: 16px 20px;
+  cursor: pointer;
+  width: 100%;
+  transition: transform .15s var(--ease), background-color .15s var(--ease), opacity .15s var(--ease);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:disabled:active { transform: none; }
+
+.btn--primary {
+  background: var(--purple);
+  color: #fff;
+  font-size: 17px;
+  box-shadow: var(--shadow-card);
+}
+.btn--primary:hover { background: var(--purple-deep); }
+
+.btn--ghost {
+  background: transparent;
+  color: var(--purple);
+  border: 1.5px solid var(--lavender);
+  font-size: 15px;
+  padding: 13px 18px;
+}
+
+.btn--text {
+  background: none;
+  color: var(--ink-sub);
+  font-size: 15px;
+  font-weight: 500;
+  padding: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:where(button, a, textarea, h1, h2):focus-visible {
+  outline: 3px solid rgba(116, 59, 134, .45);
+  outline-offset: 2px;
+}
+
+/* 상단 바 */
+.topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(14px + env(safe-area-inset-top)) var(--pad) 8px;
+}
+.topbar__titles { flex: 1 1 auto; text-align: center; }
+.topbar__title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--purple-deep);
+}
+.topbar__sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--ink-sub);
+}
+/* 누르면 장소를 다시 고를 수 있는 부제목 */
+.topbar__sub--btn {
+  font-family: inherit;
+  border: 0;
+  background: none;
+  padding: 3px 8px 2px;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.topbar__sub--btn::after {
+  content: ' ⌄';
+  color: var(--purple);
+}
+.topbar__sub--btn:active { background: var(--lavender); }
+.topbar__spacer { width: 40px; flex: 0 0 auto; }
+
+.iconBtn {
+  width: 40px; height: 40px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(233, 220, 239, .55);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.iconBtn:active { background: var(--lavender); }
+.iconBtn__chev {
+  width: 9px; height: 9px;
+  border-left: 2px solid var(--purple-deep);
+  border-bottom: 2px solid var(--purple-deep);
+  transform: rotate(45deg);
+  margin-left: 3px;
+  border-radius: 1px;
+}
+
+/* 필터 칩 */
+.filters {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 6px var(--pad) 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filters::-webkit-scrollbar { display: none; }
+
+.chip {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1.5px solid var(--lavender);
+  background: var(--card);
+  color: var(--ink-sub);
+  border-radius: 999px;
+  padding: 9px 15px;
+  cursor: pointer;
+  transition: all .15s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.chip.is-on {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: #fff;
+}
+
+/* 토스트 안내 */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: rgba(48, 43, 42, .92);
+  color: #fff;
+  font-size: 14px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  z-index: 60;
+  animation: toastIn .2s var(--ease) both;
+  max-width: calc(100% - 40px);
+  text-align: center;
+}
+.toast[hidden] { display: none; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* 스크린리더 전용 텍스트 */
+.sr {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ============================================================
+   [3] 일러스트 placeholder
+   ------------------------------------------------------------
+   이미지 파일이 없으면 CSS로 그린 순무/잎이 보이고,
+   assets 폴더에 이미지를 넣으면 자동으로 이미지가 대신 보입니다.
+   ============================================================ */
+.art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  --art-color: var(--purple);
+}
+.art__img,
+.art__ph {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.art__img { object-fit: contain; }
+
+/* 이미지가 아직 없을 때(.is-fallback) → 그림 대신 CSS 도형 */
+.art.is-fallback .art__img { display: none; }
+.art:not(.is-fallback) .art__ph,
+.art:not(.is-fallback)::before { display: none; }
+
+/* 순무 placeholder : 둥근 뿌리 + 잎 두 장 */
+.art--turnip .art__ph {
+  position: absolute;
+  left: 19%;
+  top: 30%;
+  width: 62%;
+  height: 66%;
+  background: var(--art-color);
+  border-radius: 50% 50% 44% 44% / 42% 42% 58% 58%;
+  box-shadow:
+    inset -7px -10px 0 rgba(0, 0, 0, .10),
+    inset 8px 9px 0 rgba(255, 255, 255, .22);
+}
+.art--turnip .art__ph::after {          /* 잔뿌리 */
+  content: '';
+  position: absolute;
+  left: 47%;
+  bottom: -13%;
+  width: 6%;
+  height: 16%;
+  background: var(--art-color);
+  border-radius: 0 0 60% 60%;
+  opacity: .75;
+}
+.art--turnip::before,                   /* 왼쪽 잎 */
+.art--turnip .art__ph::before {         /* 오른쪽 잎 */
+  content: '';
+  position: absolute;
+  background: linear-gradient(150deg, var(--leaf-light), var(--leaf));
+  border-radius: 70% 0 70% 0;
+}
+.art--turnip::before {
+  left: 20%;
+  top: 4%;
+  width: 25%;
+  height: 32%;
+  transform: rotate(-28deg);
+}
+.art--turnip .art__ph::before {
+  left: 50%;
+  top: -40%;
+  width: 40%;
+  height: 48%;
+  transform: rotate(26deg) scaleX(-1);
+}
+
+/* 잎사귀 placeholder : 잎 한 장 + 줄기 */
+.art--leaf .art__ph {
+  background: linear-gradient(145deg, var(--leaf-light), var(--leaf));
+  border-radius: 74% 0 74% 0;
+}
+.art--leaf .art__ph::after {            /* 잎맥 */
+  content: '';
+  position: absolute;
+  left: 20%; top: 20%;
+  width: 60%; height: 60%;
+  border-left: 2px solid rgba(255, 255, 255, .35);
+  border-bottom: 2px solid rgba(255, 255, 255, .35);
+  border-radius: 0 0 0 70%;
+}
+.art--leaf::before {                    /* 옆에 붙은 작은 잎 */
+  content: '';
+  position: absolute;
+  right: -14%;
+  bottom: 6%;
+  width: 46%;
+  height: 46%;
+  background: linear-gradient(145deg, var(--leaf), #2F6849);
+  border-radius: 74% 0 74% 0;
+  transform: rotate(22deg);
+}
+
+/* ---------- [4] 홈 ---------- */
+.home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 18px;
+  padding-top: calc(24px + env(safe-area-inset-top));
+}
+
+.home__logo { margin: 0; line-height: 1; }
+.home__logoImg { height: 52px; width: auto; display: block; }
+.home__logoImg.is-missing { display: none; }
+.home__logoText {
+  display: none;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--purple-deep);
+}
+.home__logoText.is-on { display: block; }
+
+.home__art {
+  width: min(46%, 186px);
+  aspect-ratio: var(--ratio-turnip);
+  filter: drop-shadow(0 14px 22px rgba(84, 39, 95, .18));
+}
+
+.home__intro {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--ink-sub);
+  max-width: 22em;
+  word-break: keep-all;
+}
+
+/* ---------- 장소 확인 화면 ---------- */
+.locate { padding-top: 12px; }
+
+.locate__title {
+  margin: 8px 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--purple-deep);
+  word-break: keep-all;
+}
+.locate__desc {
+  margin: 0 0 20px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink-sub);
+  word-break: keep-all;
+}
+
+.locate__card {
+  background: var(--card);
+  border: 1.5px solid var(--purple);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  box-shadow: var(--shadow-card);
+  display: grid;
+  gap: 5px;
+}
+.locate__name { font-size: 19px; font-weight: 700; color: var(--purple-deep); }
+.locate__dist { font-size: 13px; color: var(--ink-sub); }
+
+.locate__other {
+  margin: 22px 0 8px;
+  font-size: 13.5px;
+  color: var(--ink-sub);
+}
+
+/* 장소 한 줄 */
+.placeRow {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--lavender);
+  border-radius: 14px;
+  padding: 14px 15px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s var(--ease), background-color .15s var(--ease);
+}
+.placeRow:active { background: var(--lavender); }
+.placeRow:hover { border-color: var(--purple); }
+.placeRow__name { font-size: 15.5px; color: var(--ink); }
+.placeRow__hint { font-size: 12.5px; color: var(--ink-sub); flex: 0 0 auto; }
+
+/* 위치 찾는 중 점 세 개 */
+.locate__dots {
+  display: flex;
+  gap: 7px;
+  padding: 10px 0;
+}
+.locate__dots span {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--lavender);
+  animation: dotPulse 1.1s var(--ease) infinite;
+}
+.locate__dots span:nth-child(2) { animation-delay: .15s; }
+.locate__dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes dotPulse {
+  0%, 100% { background: var(--lavender); transform: scale(1); }
+  40%      { background: var(--purple); transform: scale(1.25); }
+}
+
+/* 프로토타입 테스트 상자 */
+.simBox {
+  flex: 0 0 auto;
+  margin: 0 var(--pad) calc(12px + env(safe-area-inset-bottom));
+  border: 1px dashed #C9BFB4;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .5);
+  font-size: 12.5px;
+  color: var(--ink-sub);
+}
+.simBox summary {
+  padding: 9px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.simBox summary::-webkit-details-marker { display: none; }
+.simBox summary::before { content: '⚙ '; }
+.simBox__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+.simBox__btn {
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--lavender);
+  background: var(--card);
+  color: var(--ink-sub);
+  border-radius: 999px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.simBox__btn.is-on {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: #fff;
+}
+
+/* ---------- [5] 순무밭 ---------- */
+.field { padding-bottom: 8px; }
+
+.field__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px 0;
+  padding: 8px 0 10px;
+}
+@media (min-width: 430px) {
+  .field__grid { grid-template-columns: repeat(5, 1fr); }
+}
+
+.plot {
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+
+.plot__btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  width: 64%;
+  aspect-ratio: var(--ratio-leaf);
+  transform: var(--tf);
+  transition: filter .2s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.plot__btn .art { width: 100%; height: 100%; }
+.plot__btn:active { filter: brightness(1.12); }
+.plot__btn:focus-visible { outline-offset: 4px; border-radius: 8px; }
+
+/* 방금 심은 내 순무 강조 */
+.plot__btn.is-new { animation: newLeaf 1.6s var(--ease) 3; }
+@keyframes newLeaf {
+  0%, 100% { transform: var(--tf); }
+  40%      { transform: var(--tf) translateY(-8px) scale(1.14); }
+}
+.plot__btn.is-new::after {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 167, 60, .30), transparent 68%);
+  z-index: -1;
+}
+.plot__btn.is-new { position: relative; }
+
+.field__hint {
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-sub);
+  opacity: .8;
+  margin: 6px 0 16px;
+}
+.field__hint[hidden] { display: none; }
+
+.field__empty {
+  text-align: center;
+  color: var(--ink-sub);
+  font-size: 15px;
+  line-height: 1.7;
+  padding: 48px 0;
+  margin: 0;
+}
+.field__empty[hidden] { display: none; }
+
+/* ---------- [6] 바텀시트 ---------- */
+.sheetWrap { position: absolute; inset: 0; z-index: 50; }
+.sheetWrap[hidden] { display: none; }
+
+.sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(48, 43, 42, .38);
+  animation: fadeIn .2s var(--ease) both;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.sheet {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  background: var(--card);
+  border-radius: 26px 26px 0 0;
+  padding: 6px var(--pad) calc(26px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 34px rgba(48, 43, 42, .18);
+  animation: sheetUp .3s var(--ease) both;
+  max-height: 88%;
+  overflow-y: auto;
+  text-align: center;
+  touch-action: pan-y;
+}
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.sheet.is-dragging { animation: none; transition: none; }
+.sheet.is-returning { transition: transform .25s var(--ease); }
+
+.sheet__grab {
+  padding: 12px 0 8px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;                 /* 아래로 스와이프해서 닫기 */
+}
+.sheet__grab span {
+  width: 42px; height: 5px;
+  border-radius: 999px;
+  background: var(--lavender);
+}
+
+.sheet__close {
+  position: absolute;
+  top: 14px; right: 14px;
+  width: 34px; height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(233, 220, 239, .6);
+  color: var(--purple-deep);
+  font-size: 15px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sheet__art {
+  width: 108px;
+  aspect-ratio: var(--ratio-turnip);
+  margin: 6px auto 14px;
+  filter: drop-shadow(0 10px 16px rgba(84, 39, 95, .15));
+  touch-action: none;                 /* 아래로 스와이프해서 닫기 */
+}
+
+.sheet__nick {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--purple);
+}
+
+.sheet__text {
+  margin: 0 auto 18px;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--ink);
+  max-width: 24em;
+  word-break: keep-all;
+  white-space: pre-line;
+}
+
+.sheet__meta {
+  font-size: 13px;
+  color: var(--ink-sub);
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--lavender);
+}
+
+/* ---------- [7] 심기 ---------- */
+.plant { padding-bottom: 4px; }
+
+/* 심기 화면은 스크롤이 없도록 짜여 있습니다.
+   여기서 overflow 를 잘라내면 순무를 흙 쪽으로 내릴 때
+   경계에서 잘려 사라지므로, 넘치는 부분을 보이게 둡니다. */
+#screen-plant .screen__body { overflow: visible; }
+
+.nick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--lavender);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-top: 6px;
+  box-shadow: var(--shadow-soft);
+}
+.nick__label { font-size: 12px; color: var(--ink-sub); flex: 0 0 auto; }
+.nick__name { flex: 1 1 auto; font-size: 16px; color: var(--purple-deep); }
+.nick__reroll {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 13px;
+  border: 0;
+  background: var(--lavender);
+  color: var(--purple-deep);
+  border-radius: 999px;
+  padding: 7px 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.nick__reroll:active { background: #DCC9E5; }
+
+.plant__q {
+  display: block;
+  margin: 20px 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+.ta { position: relative; }
+.ta__input {
+  width: 100%;
+  font: inherit;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid var(--lavender);
+  border-radius: var(--radius);
+  padding: 14px 14px 30px;
+  resize: none;
+  box-shadow: var(--shadow-soft);
+}
+.ta__input::placeholder { color: #817873; }
+.ta__input:focus { border-color: var(--purple); outline: none; }
+.ta__count {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  font-size: 12px;
+  color: var(--ink-sub);
+  pointer-events: none;
+}
+.ta__count.is-full { color: var(--purple); font-weight: 600; }
+
+/* 순무가 놓여 있는 무대 */
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 6px;
+  min-height: 234px;
+}
+
+/* 순무 버튼의 transform 은 '드래그 이동' 전용으로 비워둡니다.
+   커지는 연출은 전부 안쪽 .art 에 걸어서 서로 부딪히지 않게 했습니다. */
+.stage__turnip {
+  position: relative;
+  width: 112px;
+  aspect-ratio: var(--ratio-turnip);
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;                 /* 드래그 중 화면이 밀리지 않도록 */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;        /* 길게 눌러도 iOS 복사/공유 메뉴가 뜨지 않게 */
+  -webkit-user-select: none;
+  user-select: none;
+  filter: drop-shadow(0 10px 14px rgba(84, 39, 95, .16));
+  transition: filter .2s var(--ease), opacity .2s var(--ease);
+  z-index: 20;
+}
+.stage__turnip .art {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: transform .5s var(--ease);
+}
+
+.stage__turnip.is-off {
+  opacity: .32;
+  filter: grayscale(1);
+  cursor: default;
+}
+.stage__turnip.is-on .art { animation: wake .5s var(--ease); }
+@keyframes wake {
+  0%   { transform: scale(.9); }
+  60%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+/* 누르고 있는 동안 서서히 커지면서 "들리는 중"임을 알려줍니다 */
+.stage__turnip.is-holding .art { transform: scale(1.14); }
+
+.stage__turnip.is-armed {
+  cursor: grabbing;
+  filter: drop-shadow(0 18px 24px rgba(84, 39, 95, .3));
+  z-index: 40;
+}
+.stage__turnip.is-armed .art {
+  transform: scale(1.1);
+  transition: none;
+}
+.stage__turnip.is-returning { transition: transform .3s var(--ease); }
+
+.stage__guide {
+  font-size: 13.5px;
+  color: var(--ink-sub);
+  margin: 0;
+  text-align: center;
+  min-height: 20px;
+  transition: opacity .2s var(--ease);
+}
+/* 순무를 들고 있는 동안에는 안내를 흙 위 문구에 맡기고 숨깁니다
+   (순무가 글자를 덮어 지저분해지지 않도록) */
+.stage__turnip.is-armed + .stage__guide { opacity: 0; }
+
+/* 흙 영역 */
+.soil {
+  flex: 0 0 auto;
+  position: relative;
+  height: 116px;
+  display: grid;
+  place-items: center;
+  /* 가벼운 CSS 질감으로 흙을 그립니다 */
+  background-image:
+    radial-gradient(circle at 12% 30%, rgba(0, 0, 0, .12) 0 3px, transparent 4px),
+    radial-gradient(circle at 62% 62%, rgba(0, 0, 0, .10) 0 4px, transparent 5px),
+    radial-gradient(circle at 84% 26%, rgba(255, 255, 255, .10) 0 3px, transparent 4px),
+    linear-gradient(to bottom, var(--earth), var(--earth-deep));
+  background-size: 70px 70px, 90px 90px, 60px 60px, auto;
+  background-position: center bottom;
+  background-repeat: repeat, repeat, repeat, repeat;
+  border-radius: 30px 30px 0 0;
+  transition: box-shadow .2s var(--ease), transform .2s var(--ease);
+}
+.soil.is-over {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .55), 0 -8px 22px rgba(84, 39, 95, .18);
+  transform: translateY(-3px);
+}
+.soil__label {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, .9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  opacity: 0;
+  transition: opacity .2s var(--ease);
+  pointer-events: none;
+}
+.soil.is-hintable .soil__label { opacity: .8; }
+.soil.is-over .soil__label { opacity: 1; }
+
+/* 화면 세로가 짧은 기기(아이폰 SE 등)에서는 조금 더 촘촘하게 */
+@media (max-height: 720px) {
+  .plant__q { margin: 14px 0 8px; font-size: 16px; }
+  .ta__input { padding: 12px 12px 28px; }
+  .ta__input { height: 96px; }
+  .stage { min-height: 170px; padding: 6px 0 2px; }
+  .stage__turnip { width: 84px; }
+  .soil { height: 80px; }
+  .nick { padding: 9px 12px; margin-top: 5px; }
+  .home__art { width: min(40%, 150px); }
+}
+
+/* 320×568 같은 작은 화면과 가로 모드에서도 전체 심기 흐름에 접근 가능 */
+@media (max-height: 620px), (orientation: landscape) and (max-height: 520px) {
+  #screen-plant {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #screen-plant .screen__body {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+}
+
+/* ---------- 심기 완료 ---------- */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 26px;
+  padding-top: calc(30px + env(safe-area-inset-top));
+}
+
+.done__soil {
+  position: relative;
+  width: min(78%, 300px);
+  height: 132px;
+  display: grid;
+  place-items: end center;
+  border-radius: 999px 999px 26px 26px;
+  background-image:
+    linear-gradient(to bottom, var(--earth), var(--earth-deep));
+  background-size: auto;
+  background-position: center;
+  background-repeat: repeat;
+  box-shadow: inset 0 8px 18px rgba(0, 0, 0, .12);
+}
+.done__leaf {
+  position: absolute;
+  top: -92px;
+  left: 50%;
+  margin-left: -52px;      /* 가로 가운데 (너비의 절반) */
+  width: 104px;
+  aspect-ratio: var(--ratio-leaf);
+  animation: sprout .6s var(--ease) both;
+}
+@keyframes sprout {
+  from { transform: translateY(14px) scale(.7); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+.done__copy {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 16.5px;
+  line-height: 1.85;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+/* ---------- 애니메이션 줄이기 설정 대응 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.appLoadError {
+  position: fixed;
+  inset: auto 20px 20px;
+  z-index: 100;
+  margin: 0 auto;
+  max-width: 440px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #302B2A;
+  color: #fff;
+  text-align: center;
+  font: 600 14px/1.5 var(--font);
+}
