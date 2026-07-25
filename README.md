@@ -50,6 +50,31 @@ http://localhost:3000/?place=sochang
 3. 샘플 순무 20개를 실제 서비스에서도 노출할지 결정합니다.
 4. 장소가 이전되거나 출입 지점이 바뀌면 `public/data.js`의 좌표와 반경을 재확인합니다.
 
+## 본문 폰트 (Pretendard)
+
+보안 정책(CSP)이 `font-src 'self'` 라 외부 CDN 에서 폰트를 못 받아옵니다.
+그래서 폰트 파일을 저장소 안에 직접 두고 씁니다.
+
+- 파일: `public/assets/fonts/PretendardVariable.subset.woff2` (447KB)
+- 설정: `app/globals.css` 맨 위 `@font-face`
+- 미리 받기: `app/layout.tsx` 의 `<link rel="preload" ... as="font">`
+
+전체 Pretendard 는 2.0MB 라 모바일에 무거워서, **상용 한글 2,350자(KS X 1001)
++ 영문 + 기호**만 남겨 447KB 로 줄였습니다. 앱의 모든 문구와 샘플 방명록이
+빠짐없이 들어가는 것을 확인했습니다.
+
+아주 드문 한글(예: `뷁`, `똠`)을 방문객이 쓰면 그 글자만 시스템 고딕으로
+표시됩니다. 모든 한글(11,172자)을 담고 싶으면 아래처럼 다시 만들면 됩니다.
+파일은 약 1.7MB 가 됩니다.
+
+```bash
+pip install fonttools brotli
+curl -L -o full.woff2 "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2"
+pyftsubset full.woff2 --flavor=woff2 --layout-features='*' --name-IDs='*' \
+  --unicodes="U+0020-007E,U+00A0-00FF,U+1100-11FF,U+3130-318F,U+AC00-D7A3" \
+  --output-file=public/assets/fonts/PretendardVariable.subset.woff2
+```
+
 ## 데이터 구조
 
 - `entries`: 방문객이 심은 공유 순무

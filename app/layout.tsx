@@ -69,6 +69,13 @@ export default function RootLayout({
       <head>
         <link
           rel="preload"
+          href="/assets/fonts/PretendardVariable.subset.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
           href="/assets/logo/logo.png"
           as="image"
         />

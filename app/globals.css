@@ -5,6 +5,21 @@
    [4] 홈    [5] 순무밭    [6] 바텀시트       [7] 심기 / 완료
    ============================================================ */
 
+/* ---------- [0] 본문 폰트 (Pretendard) ----------
+   보안 정책(CSP)이 외부 CDN 을 막고 있어서, 폰트 파일을
+   저장소 안에 직접 넣어 씁니다.  →  public/assets/fonts/
+
+   파일 크기를 줄이려고 상용 한글 2,350자(KS X 1001) + 영문 + 기호만
+   담았습니다. 아주 드문 한글(예: 뷁)은 시스템 고딕으로 표시됩니다.
+   모든 한글을 담고 싶으면 README 의 '폰트 바꾸기' 항목을 보세요. */
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-style: normal;
+  font-weight: 45 920;              /* 가변 폰트: 굵기 범위 */
+  font-display: swap;               /* 폰트 오기 전에도 글자가 먼저 보이게 */
+  src: url('/assets/fonts/PretendardVariable.subset.woff2') format('woff2-variations');
+}
+
 /* ---------- [1] 색·크기 기본값 ---------- */
 :root {
   --purple:      #743B86;
