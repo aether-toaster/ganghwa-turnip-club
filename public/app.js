@@ -109,7 +109,7 @@ function visibleEntries() {
 /* kind: 'turnip' | 'leaf'  /  src: 이미지 경로  /  color: 임시 색 */
 function makeArt(kind, src, color) {
   const wrap = document.createElement('span');
-  wrap.className = `art art--${kind} is-fallback`;   // 우선 CSS 그림으로 시작
+  wrap.className = `art art--${kind} is-loading`;
   if (color) wrap.style.setProperty('--art-color', color);
 
   const ph = document.createElement('span');
@@ -119,8 +119,14 @@ function makeArt(kind, src, color) {
   img.className = 'art__img';
   img.alt = '';
   img.decoding = 'async';
-  img.addEventListener('load', () => wrap.classList.remove('is-fallback'));
-  img.addEventListener('error', () => wrap.classList.add('is-fallback'));
+  img.addEventListener('load', () => {
+    wrap.classList.remove('is-loading', 'is-fallback');
+    wrap.classList.add('is-ready');
+  });
+  img.addEventListener('error', () => {
+    wrap.classList.remove('is-loading', 'is-ready');
+    wrap.classList.add('is-fallback');
+  });
   img.src = src;
 
   wrap.append(ph, img);
@@ -809,8 +815,6 @@ function init() {
   $('.screen--field .topbar__title').textContent = COPY.fieldTitle;
   $('.plant__q').textContent = COPY.plantQuestion;
   $('#plantText').placeholder = COPY.plantPlaceholder;
-  $('#homeArt').appendChild(makeTurnipArt('purple'));
-
   // 로고 이미지가 없으면 글자 로고로 대체
   const logoImg = $('#logoImg');
   const showTextLogo = () => {

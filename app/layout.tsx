@@ -66,6 +66,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
+      <head>
+        <link
+          rel="preload"
+          href="/assets/logo/logo.png"
+          as="image"
+        />
+        <link
+          rel="preload"
+          href="/assets/turnips/turnip-main%20purple.png"
+          as="image"
+        />
+        <link rel="preload" href="/data.js" as="script" />
+        <link rel="preload" href="/app.js" as="script" />
+      </head>
       <body>{children}</body>
     </html>
   );

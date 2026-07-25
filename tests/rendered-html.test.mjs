@@ -36,3 +36,19 @@ test("uses shared storage and production location paths", async () => {
   assert.equal(hostingConfig.r2, null);
   assert.match(hostingConfig.project_id, /^appgprj_/);
 });
+
+test("does not flash fallback art or draw focus around screen headings", async () => {
+  const [app, turnipApp, styles] = await Promise.all([
+    readFile(new URL("../public/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../app/TurnipApp.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(app, /art art--\$\{kind\} is-loading/);
+  assert.match(app, /classList\.add\('is-ready'\)/);
+  assert.match(turnipApp, /class="home__heroImg"/);
+  assert.match(turnipApp, /turnip-main%20purple\.png/);
+  assert.match(styles, /:where\(button, a, textarea\):focus-visible/);
+  assert.match(styles, /:where\(h1, h2\)\[tabindex="-1"\]:focus/);
+  assert.match(styles, /\.art\.is-ready \.art__img/);
+});

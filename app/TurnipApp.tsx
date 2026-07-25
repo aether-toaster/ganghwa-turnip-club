@@ -52,7 +52,14 @@ const appMarkup = String.raw`
         <img src="/assets/logo/logo.png" alt="강화순무클럽" class="home__logoImg" id="logoImg" />
         <span class="home__logoText" id="logoText" aria-hidden="true">강화순무클럽</span>
       </h1>
-      <div class="home__art" id="homeArt" aria-hidden="true"></div>
+      <div class="home__art" id="homeArt" aria-hidden="true">
+        <img
+          src="/assets/turnips/turnip-main%20purple.png"
+          alt=""
+          class="home__heroImg"
+          fetchpriority="high"
+        />
+      </div>
       <p class="home__intro" id="homeIntro"></p>
     </div>
     <div class="screen__footer">
