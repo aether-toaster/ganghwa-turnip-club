@@ -36,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: "/",
       images: [
         {
-          url: "/og.png",
+          url: "/og.png?v=2",
           width: 1200,
           height: 630,
           alt: "강화순무클럽 — 강화도에 마음을 심는 디지털 방명록",
@@ -47,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title,
       description,
-      images: ["/og.png"],
+      images: ["/og.png?v=2"],
     },
   };
 }
