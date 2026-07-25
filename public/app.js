@@ -492,20 +492,31 @@ function openSheet(id) {
   $('#sheetPlace').textContent = placeName(entry.placeId);
   $('#sheetDate').textContent = formatDate(entry.date);
   const sheet = $('#sheet');
+  sheet.classList.remove('is-opening', 'is-dragging', 'is-returning');
   sheet.style.transform = '';
   sheet.scrollTop = 0;
 
   $('#sheetWrap').hidden = false;
+  // 기본 상태가 아니라 열릴 때만 애니메이션을 붙여, 터치 후 재실행되지 않게 합니다.
+  void sheet.offsetWidth;
+  sheet.classList.add('is-opening');
+  sheet.onanimationend = () => {
+    sheet.classList.remove('is-opening');
+    sheet.onanimationend = null;
+  };
   // 시트가 열려 있는 동안에는 뒤쪽 화면을 Tab 으로 선택할 수 없게 합니다
   $$('.screen').forEach((s) => { s.inert = true; });
-  $('#sheetClose').focus();
+  $('#sheetClose').focus({ preventScroll: true });
 }
 
 function closeSheet() {
   $('#sheetWrap').hidden = true;
-  $('#sheet').style.transform = '';
+  const sheet = $('#sheet');
+  sheet.onanimationend = null;
+  sheet.classList.remove('is-opening', 'is-dragging', 'is-returning');
+  sheet.style.transform = '';
   $$('.screen').forEach((s) => { s.inert = false; });
-  if (lastFocused && lastFocused.isConnected) lastFocused.focus();
+  if (lastFocused && lastFocused.isConnected) lastFocused.focus({ preventScroll: true });
   lastFocused = null;
 }
 
@@ -537,7 +548,7 @@ function bindSheetSwipe() {
       closeSheet();
     } else {
       sheet.classList.add('is-returning');
-      sheet.style.transform = '';
+      requestAnimationFrame(() => { sheet.style.transform = ''; });
       setTimeout(() => sheet.classList.remove('is-returning'), 260);
     }
   };

@@ -639,12 +639,14 @@ body {
   border-radius: 26px 26px 0 0;
   padding: 6px var(--pad) calc(26px + env(safe-area-inset-bottom));
   box-shadow: 0 -12px 34px rgba(48, 43, 42, .18);
-  animation: sheetUp .3s var(--ease) both;
   max-height: 88%;
   overflow-y: auto;
   text-align: center;
   touch-action: pan-y;
+  transform: translateY(0);
+  will-change: transform;
 }
+.sheet.is-opening { animation: sheetUp .3s var(--ease) both; }
 @keyframes sheetUp {
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
