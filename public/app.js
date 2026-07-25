@@ -89,10 +89,19 @@ async function loadSharedEntries() {
   }
 }
 
-/* 샘플 데이터 + 공유 데이터를 합쳐서, 최신순으로 정렬 */
+/* 작성 시각이 없는 샘플 순무는 해당 날짜의 시작 시각으로 취급합니다.
+   같은 날짜라면 실제 방문객이 심은 순무가 샘플보다 먼저 옵니다. */
+function entrySortTime(entry) {
+  if (Number.isFinite(entry.createdAt)) return entry.createdAt;
+  const dayStart = Date.parse(`${entry.date}T00:00:00+09:00`);
+  return Number.isNaN(dayStart) ? 0 : dayStart;
+}
+
+/* 샘플 데이터 + 공유 데이터를 합쳐서, 실제 작성 시각 기준 최신순으로 정렬 */
 function allEntries() {
   return SEED_ENTRIES.concat(state.sharedEntries).sort((a, b) => {
-    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    const timeDiff = entrySortTime(b) - entrySortTime(a);
+    if (timeDiff !== 0) return timeDiff;
     return a.id < b.id ? 1 : -1;
   });
 }

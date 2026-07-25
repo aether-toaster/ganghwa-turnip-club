@@ -193,7 +193,7 @@ export function TurnipApp() {
 
   useEffect(() => {
     window.__turnipAppLoad ??= loadClassicScript("/data.js").then(() =>
-      loadClassicScript("/app.js?v=sheet-stability-20260725"),
+      loadClassicScript("/app.js?v=chronological-order-20260726"),
     );
     window.__turnipAppLoad.catch(() => setLoadError(true));
   }, []);

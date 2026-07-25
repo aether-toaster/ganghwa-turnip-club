@@ -26,6 +26,7 @@ type EntryRow = {
   turnip: string;
   leaf: number;
   date: string;
+  createdAt: number;
 };
 
 function json(data: unknown, init?: ResponseInit) {
@@ -66,7 +67,8 @@ export async function GET() {
           content AS text,
           turnip,
           leaf,
-          entry_date AS date
+          entry_date AS date,
+          created_at AS createdAt
         FROM entries
         ORDER BY created_at DESC
         LIMIT 300`,
@@ -114,6 +116,7 @@ export async function POST(request: Request) {
     }
 
     await ensureSchema();
+    const createdAt = Date.now();
     const entry: EntryRow = {
       id: `entry-${crypto.randomUUID()}`,
       placeId,
@@ -122,8 +125,8 @@ export async function POST(request: Request) {
       turnip,
       leaf,
       date: koreaDate(),
+      createdAt,
     };
-    const createdAt = Date.now();
 
     await getD1()
       .prepare(
@@ -139,7 +142,7 @@ export async function POST(request: Request) {
         entry.turnip,
         entry.leaf,
         entry.date,
-        createdAt,
+        entry.createdAt,
       )
       .run();
 
