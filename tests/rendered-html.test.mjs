@@ -52,3 +52,23 @@ test("does not flash fallback art or draw focus around screen headings", async (
   assert.match(styles, /:where\(h1, h2\)\[tabindex="-1"\]:focus/);
   assert.match(styles, /\.art\.is-ready \.art__img/);
 });
+
+test("accepts and preserves a directly entered place name", async () => {
+  const [app, route, schema, migration] = await Promise.all([
+    readFile(new URL("../public/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/entries/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
+    readFile(
+      new URL("../drizzle/0002_youthful_senator_kelly.sql", import.meta.url),
+      "utf8",
+    ),
+  ]);
+
+  assert.match(app, /label\.textContent = '직접 입력하기'/);
+  assert.match(app, /confirmPlace\(customPlaceId\(name\), 'custom', name\)/);
+  assert.match(app, /placeName: state\.placeName/);
+  assert.match(route, /place_name AS placeName/);
+  assert.match(route, /placeId === customPlaceId\(requestedPlaceName\)/);
+  assert.match(schema, /placeName: text\("place_name"\)/);
+  assert.match(migration, /ALTER TABLE `entries` ADD `place_name` text/);
+});

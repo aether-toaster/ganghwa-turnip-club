@@ -5,6 +5,7 @@ export const entries = sqliteTable(
   {
     id: text("id").primaryKey(),
     placeId: text("place_id").notNull(),
+    placeName: text("place_name"),
     nickname: text("nickname").notNull(),
     content: text("content").notNull(),
     turnip: text("turnip").notNull(),

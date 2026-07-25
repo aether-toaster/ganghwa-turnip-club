@@ -20,6 +20,7 @@ const state = {
   isSubmitting: false,
 
   placeId: CURRENT_PLACE_ID,  // 지금 정해진 장소
+  placeName: null,            // 직접 입력한 장소 이름
   placeFixed: false,          // 장소가 확정되었는가
   entryMode: 'none',          // 'qr' | 'gps' | 'manual'
   afterLocate: null,          // 장소를 정한 뒤 갈 화면
@@ -53,9 +54,22 @@ function pickRandom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function placeName(placeId) {
+function placeName(placeId, customName) {
+  if (customName) return customName;
   const place = PLACES.find((p) => p.id === placeId);
   return place ? place.name : '강화도';
+}
+
+function currentPlaceName() {
+  return placeName(state.placeId, state.placeName);
+}
+
+function normalizePlaceName(value) {
+  return value.trim().replace(/\s+/g, ' ');
+}
+
+function customPlaceId(name) {
+  return `custom-${hashString(normalizePlaceName(name).toLowerCase()).toString(36)}`;
 }
 
 function formatDate(dateStr) {
@@ -222,7 +236,7 @@ function renderField() {
   const sub = $('#fieldSub');
   if (state.filter === 'all')         sub.textContent = `강화도 전체 · 순무 ${list.length}포기`;
   else if (state.filter === 'recent') sub.textContent = `최근 심어진 순무 ${list.length}포기`;
-  else                                sub.textContent = `${placeName(state.placeId)} · 순무 ${list.length}포기`;
+  else                                sub.textContent = `${currentPlaceName()} · 순무 ${list.length}포기`;
 
   highlightNewTurnip();
 }
@@ -323,8 +337,9 @@ function readPosition() {
 }
 
 /* 장소를 확정하고 다음 화면으로 */
-function confirmPlace(placeId, mode) {
+function confirmPlace(placeId, mode, customName = null) {
   state.placeId = placeId;
+  state.placeName = customName;
   state.placeFixed = true;
   state.entryMode = mode;
 
@@ -420,6 +435,7 @@ function renderLocate(view) {
     body.append(title, desc);
 
     PLACES.forEach((p) => body.appendChild(placeRow(p, null, () => confirmPlace(p.id, 'manual'))));
+    body.appendChild(customPlaceForm());
 
     const retry = document.createElement('button');
     retry.type = 'button';
@@ -429,6 +445,50 @@ function renderLocate(view) {
     footer.append(retry);
     return;
   }
+}
+
+/* 목록에 없는 장소를 직접 적어서 선택 */
+function customPlaceForm() {
+  const form = document.createElement('form');
+  form.className = 'locate__custom';
+
+  const label = document.createElement('label');
+  label.className = 'locate__customLabel';
+  label.htmlFor = 'customPlaceInput';
+  label.textContent = '직접 입력하기';
+
+  const help = document.createElement('p');
+  help.className = 'locate__customHelp';
+  help.textContent = '목록에 없다면 지금 계신 장소 이름을 적어주세요.';
+
+  const input = document.createElement('input');
+  input.id = 'customPlaceInput';
+  input.className = 'locate__customInput';
+  input.type = 'text';
+  input.name = 'customPlace';
+  input.maxLength = 40;
+  input.placeholder = '예: 강화 풍물시장';
+  input.autocomplete = 'off';
+  input.enterKeyHint = 'done';
+
+  const submit = document.createElement('button');
+  submit.type = 'submit';
+  submit.className = 'btn btn--primary locate__customSubmit';
+  submit.textContent = '이 장소로 선택';
+  submit.disabled = true;
+
+  input.addEventListener('input', () => {
+    submit.disabled = normalizePlaceName(input.value).length === 0;
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = normalizePlaceName(input.value);
+    if (!name) return;
+    confirmPlace(customPlaceId(name), 'custom', name);
+  });
+
+  form.append(label, help, input, submit);
+  return form;
 }
 
 /* 장소 한 줄 (누르면 그 장소로 확정) */
@@ -498,7 +558,7 @@ function openSheet(id) {
 
   $('#sheetNick').textContent = entry.nickname;
   $('#sheetText').textContent = entry.text;
-  $('#sheetPlace').textContent = placeName(entry.placeId);
+  $('#sheetPlace').textContent = placeName(entry.placeId, entry.placeName);
   $('#sheetDate').textContent = formatDate(entry.date);
   const sheet = $('#sheet');
   sheet.classList.remove('is-opening', 'is-dragging', 'is-returning');
@@ -585,7 +645,7 @@ function startPlanting() {
   };
 
   $('#nickName').textContent = state.draft.nickname;
-  $('#plantPlace').textContent = placeName(state.placeId);
+  $('#plantPlace').textContent = currentPlaceName();
   $('#plantText').value = '';
 
   const turnip = $('#dragTurnip');
@@ -768,6 +828,7 @@ async function plantTurnip() {
 
   const draft = {
     placeId: state.placeId,
+    placeName: state.placeName,
     nickname: state.draft.nickname,
     text: text,
     turnip: state.draft.turnip,
@@ -878,6 +939,7 @@ function init() {
   const fromQr = qrPlaceId();
   if (fromQr) {
     state.placeId = fromQr;
+    state.placeName = null;
     state.placeFixed = true;
     state.entryMode = 'qr';
   }

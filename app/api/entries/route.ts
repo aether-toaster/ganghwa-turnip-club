@@ -21,6 +21,7 @@ const TURNIPS = new Set([
 type EntryRow = {
   id: string;
   placeId: string;
+  placeName: string | null;
   nickname: string;
   text: string;
   turnip: string;
@@ -28,6 +29,20 @@ type EntryRow = {
   date: string;
   createdAt: number;
 };
+
+function normalizePlaceName(value: string) {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+function customPlaceId(name: string) {
+  const normalized = normalizePlaceName(name).toLowerCase();
+  let hash = 2166136261;
+  for (let index = 0; index < normalized.length; index += 1) {
+    hash ^= normalized.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `custom-${(hash >>> 0).toString(36)}`;
+}
 
 function json(data: unknown, init?: ResponseInit) {
   const headers = new Headers(init?.headers);
@@ -63,6 +78,7 @@ export async function GET() {
         `SELECT
           id,
           place_id AS placeId,
+          place_name AS placeName,
           nickname,
           content AS text,
           turnip,
@@ -93,13 +109,22 @@ export async function POST(request: Request) {
   try {
     const payload = await readSmallJson(request);
     const placeId = typeof payload.placeId === "string" ? payload.placeId : "";
+    const requestedPlaceName =
+      typeof payload.placeName === "string"
+        ? normalizePlaceName(payload.placeName)
+        : "";
+    const isKnownPlace = PLACE_IDS.has(placeId);
+    const isCustomPlace =
+      requestedPlaceName.length > 0 &&
+      requestedPlaceName.length <= 40 &&
+      placeId === customPlaceId(requestedPlaceName);
     const nickname =
       typeof payload.nickname === "string" ? payload.nickname.trim() : "";
     const text = typeof payload.text === "string" ? payload.text.trim() : "";
     const turnip = typeof payload.turnip === "string" ? payload.turnip : "";
     const leaf = Number(payload.leaf);
 
-    if (!PLACE_IDS.has(placeId)) {
+    if (!isKnownPlace && !isCustomPlace) {
       return json({ error: "올바른 장소를 선택해 주세요." }, { status: 400 });
     }
     if (!nickname || nickname.length > 40) {
@@ -120,6 +145,7 @@ export async function POST(request: Request) {
     const entry: EntryRow = {
       id: `entry-${crypto.randomUUID()}`,
       placeId,
+      placeName: isCustomPlace ? requestedPlaceName : null,
       nickname,
       text,
       turnip,
@@ -131,12 +157,13 @@ export async function POST(request: Request) {
     await getD1()
       .prepare(
         `INSERT INTO entries
-          (id, place_id, nickname, content, turnip, leaf, entry_date, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          (id, place_id, place_name, nickname, content, turnip, leaf, entry_date, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         entry.id,
         entry.placeId,
+        entry.placeName,
         entry.nickname,
         entry.text,
         entry.turnip,

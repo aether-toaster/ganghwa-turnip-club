@@ -18,6 +18,7 @@ export function ensureSchema() {
           `CREATE TABLE IF NOT EXISTS entries (
             id TEXT PRIMARY KEY,
             place_id TEXT NOT NULL,
+            place_name TEXT,
             nickname TEXT NOT NULL,
             content TEXT NOT NULL,
             turnip TEXT NOT NULL,
