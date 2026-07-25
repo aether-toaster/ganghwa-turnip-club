@@ -284,23 +284,13 @@ function setFilter(next) {
 }
 
 /* ============================================================
-   [4-B] 장소 정하기 — QR 기본, GPS 보조
+   [4-B] 장소 정하기 — QR 또는 GPS 확인 + 직접 입력
    ------------------------------------------------------------
-   · QR 로 들어옴          → 장소 확정, 확인 절차 없음
-   · QR 없이 들어옴        → GPS 로 후보 추천 → 사용자가 확인
-   · 정확도가 나쁘거나 실패 → 장소 목록에서 직접 선택
+   · QR 로 들어옴     → 기존 QR 장소를 바로 확정
+   · QR 없이 들어옴   → GPS 로 위치 확인 → 장소명은 사용자가 입력
+   · 위치 확인 실패   → 장소명 직접 입력으로 계속 진행
+   · 좌표는 화면에 표시하거나 저장하지 않음
    ============================================================ */
-
-/* 두 지점 사이 거리(미터) */
-function distanceMeters(a, b) {
-  const R = 6371000;
-  const rad = (d) => (d * Math.PI) / 180;
-  const dLat = rad(b.lat - a.lat);
-  const dLng = rad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 +
-            Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return Math.round(2 * R * Math.asin(Math.sqrt(h)));
-}
 
 /* 주소창의 ?place=sochang 로 들어왔는지 확인 (QR 진입을 흉내 냅니다) */
 function qrPlaceId() {
@@ -312,24 +302,13 @@ function qrPlaceId() {
   }
 }
 
-/* 지금 위치에서 가까운 장소 후보 (가까운 순 최대 3곳) */
-function findCandidates(pos) {
-  return PLACES
-    .map((place) => ({ place, dist: distanceMeters(pos, place) }))
-    // 위치 오차만큼은 넉넉하게 봐줍니다 (최대 50m)
-    .filter((c) => c.dist <= c.place.radius + Math.min(pos.accuracy, 50))
-    .sort((a, b) => a.dist - b.dist)
-    .slice(0, 3);
-}
-
 /* 위치 한 번 받아오기. 실패해도 오류를 던지지 않고 결과로 알려줍니다. */
 function readPosition() {
   if (!navigator.geolocation) return Promise.resolve({ ok: false, reason: 'unsupported' });
 
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ ok: true, lat: p.coords.latitude, lng: p.coords.longitude,
-                       accuracy: Math.round(p.coords.accuracy) }),
+      (p) => resolve({ ok: true, accuracy: Math.round(p.coords.accuracy) }),
       (err) => resolve({ ok: false, reason: err.code === 1 ? 'denied' : 'failed' }),
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
     );
@@ -368,8 +347,8 @@ function renderLocate(view) {
   desc.className = 'locate__desc';
 
   if (view.kind === 'loading') {
-    title.textContent = '지금 계신 곳을 찾고 있어요';
-    desc.textContent = '현재 위치는 가까운 장소 추천에만 사용하며 저장하지 않아요.';
+    title.textContent = '지금 계신 곳을 확인하고 있어요';
+    desc.textContent = 'GPS 좌표는 위치 확인에만 사용하며 표시하거나 저장하지 않아요.';
     const dots = document.createElement('div');
     dots.className = 'locate__dots';
     dots.innerHTML = '<span></span><span></span><span></span>';
@@ -377,78 +356,55 @@ function renderLocate(view) {
     return;
   }
 
-  if (view.kind === 'candidates') {
-    const best = view.candidates[0];
-    title.textContent = '지금 이 근처인 것 같아요';
-    desc.textContent = '여기에 순무를 심을까요?';
+  if (view.kind === 'confirmed') {
+    title.textContent = '현재 위치를 확인했어요';
+    desc.textContent = '주소는 조회하지 않아요. 지금 계신 장소 이름을 직접 적어주세요.';
 
-    const card = document.createElement('div');
-    card.className = 'locate__card';
-    card.innerHTML =
-      `<strong class="locate__name"></strong><span class="locate__dist"></span>`;
-    card.querySelector('.locate__name').textContent = best.place.name;
-    card.querySelector('.locate__dist').textContent = `약 ${best.dist}m · 위치 오차 ±${view.accuracy}m`;
+    const status = document.createElement('div');
+    status.className = 'locate__status';
+    status.innerHTML =
+      '<span class="locate__statusIcon" aria-hidden="true">✓</span>' +
+      '<span><strong>GPS 위치 확인 완료</strong><small></small></span>';
+    status.querySelector('small').textContent =
+      `위치 오차 약 ±${view.accuracy}m · 좌표는 저장하지 않아요`;
 
-    body.append(title, desc, card);
-
-    // 나머지 후보
-    const others = view.candidates.slice(1);
-    if (others.length) {
-      const label = document.createElement('p');
-      label.className = 'locate__other';
-      label.textContent = '다른 곳이신가요?';
-      body.append(label);
-      others.forEach((c) => body.appendChild(placeRow(c.place, `약 ${c.dist}m`)));
-    }
-
-    const yes = document.createElement('button');
-    yes.type = 'button';
-    yes.className = 'btn btn--primary';
-    yes.textContent = '여기 맞아요';
-    yes.addEventListener('click', () => confirmPlace(best.place.id, 'gps'));
-
-    const pick = document.createElement('button');
-    pick.type = 'button';
-    pick.className = 'btn btn--text';
-    pick.textContent = '목록에서 고르기';
-    pick.addEventListener('click', () => renderLocate({ kind: 'list', reason: 'manual' }));
-
-    footer.append(yes, pick);
-    return;
-  }
-
-  if (view.kind === 'list') {
-    const MESSAGES = {
-      inaccurate: ['지금 계신 곳을 정확히 알기 어려워요',
-                   '위치 오차가 커서 가까운 곳을 고르기 어렵습니다. 직접 골라주세요.'],
-      none:       ['강화도에서 조금 떨어져 있는 것 같아요',
-                   '심고 싶은 장소를 직접 골라주세요.'],
-      denied:     ['위치를 사용할 수 없어요',
-                   '위치 권한이 꺼져 있습니다. 장소를 직접 골라주세요.'],
-      failed:     ['위치를 찾지 못했어요',
-                   '잠시 후 다시 시도하거나, 장소를 직접 골라주세요.'],
-      manual:     ['어디에 심을까요', '장소를 골라주세요.'],
-    };
-    const [t, d] = MESSAGES[view.reason] || MESSAGES.manual;
-    title.textContent = t;
-    desc.textContent = d;
-    body.append(title, desc);
-
-    PLACES.forEach((p) => body.appendChild(placeRow(p, null, () => confirmPlace(p.id, 'manual'))));
-    body.appendChild(customPlaceForm());
+    body.append(title, desc, status, customPlaceForm('gps'));
 
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'btn btn--ghost';
-    retry.textContent = '위치 다시 찾기';
+    retry.textContent = '위치 다시 확인하기';
+    retry.addEventListener('click', startLocating);
+    footer.append(retry);
+    return;
+  }
+
+  if (view.kind === 'manual') {
+    const MESSAGES = {
+      denied:     ['위치를 사용할 수 없어요',
+                   '위치 권한이 꺼져 있어도 장소 이름을 직접 입력할 수 있어요.'],
+      failed:     ['위치를 찾지 못했어요',
+                   '잠시 후 다시 확인하거나 장소 이름을 직접 입력해 주세요.'],
+      unsupported:['이 기기에서는 위치를 확인할 수 없어요',
+                   '대신 지금 계신 장소 이름을 직접 입력해 주세요.'],
+    };
+    const [t, d] = MESSAGES[view.reason] || MESSAGES.failed;
+    title.textContent = t;
+    desc.textContent = d;
+    body.append(title, desc, customPlaceForm('manual'));
+
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn btn--ghost';
+    retry.textContent = '위치 다시 확인하기';
     retry.addEventListener('click', startLocating);
     footer.append(retry);
     return;
   }
 }
 
-/* 목록에 없는 장소를 직접 적어서 선택 */
-function customPlaceForm() {
+/* GPS로 확인한 뒤 장소 이름은 사용자가 직접 적습니다. */
+function customPlaceForm(mode) {
   const form = document.createElement('form');
   form.className = 'locate__custom';
 
@@ -459,7 +415,7 @@ function customPlaceForm() {
 
   const help = document.createElement('p');
   help.className = 'locate__customHelp';
-  help.textContent = '목록에 없다면 지금 계신 장소 이름을 적어주세요.';
+  help.textContent = '건물·가게·시장·해변처럼 알아보기 쉬운 이름을 적어주세요.';
 
   const input = document.createElement('input');
   input.id = 'customPlaceInput';
@@ -484,30 +440,18 @@ function customPlaceForm() {
     event.preventDefault();
     const name = normalizePlaceName(input.value);
     if (!name) return;
-    confirmPlace(customPlaceId(name), 'custom', name);
+    const knownPlace = PLACES.find(
+      (place) => normalizePlaceName(place.name).toLowerCase() === name.toLowerCase()
+    );
+    confirmPlace(
+      knownPlace ? knownPlace.id : customPlaceId(name),
+      mode,
+      knownPlace ? null : name
+    );
   });
 
   form.append(label, help, input, submit);
   return form;
-}
-
-/* 장소 한 줄 (누르면 그 장소로 확정) */
-function placeRow(place, hint, onClick) {
-  const row = document.createElement('button');
-  row.type = 'button';
-  row.className = 'placeRow';
-  const name = document.createElement('span');
-  name.className = 'placeRow__name';
-  name.textContent = place.name;
-  row.appendChild(name);
-  if (hint) {
-    const h = document.createElement('span');
-    h.className = 'placeRow__hint';
-    h.textContent = hint;
-    row.appendChild(h);
-  }
-  row.addEventListener('click', onClick || (() => confirmPlace(place.id, 'manual')));
-  return row;
 }
 
 /* 위치 찾기 시작 */
@@ -516,19 +460,10 @@ async function startLocating() {
   const pos = await readPosition();
 
   if (!pos.ok) {
-    renderLocate({ kind: 'list', reason: pos.reason });
+    renderLocate({ kind: 'manual', reason: pos.reason });
     return;
   }
-  if (pos.accuracy > ACCURACY_LIMIT) {
-    renderLocate({ kind: 'list', reason: 'inaccurate' });
-    return;
-  }
-  const candidates = findCandidates(pos);
-  if (!candidates.length) {
-    renderLocate({ kind: 'list', reason: 'none' });
-    return;
-  }
-  renderLocate({ kind: 'candidates', candidates, accuracy: pos.accuracy });
+  renderLocate({ kind: 'confirmed', accuracy: pos.accuracy });
 }
 
 /* 장소가 필요할 때 부릅니다. 이미 정해졌으면 바로 통과. */

@@ -193,7 +193,7 @@ export function TurnipApp() {
 
   useEffect(() => {
     window.__turnipAppLoad ??= loadClassicScript("/data.js").then(() =>
-      loadClassicScript("/app.js?v=custom-place-20260726"),
+      loadClassicScript("/app.js?v=gps-manual-place-20260726"),
     );
     window.__turnipAppLoad.catch(() => setLoadError(true));
   }, []);

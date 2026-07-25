@@ -54,8 +54,9 @@ test("does not flash fallback art or draw focus around screen headings", async (
 });
 
 test("accepts and preserves a directly entered place name", async () => {
-  const [app, route, schema, migration] = await Promise.all([
+  const [app, data, route, schema, migration] = await Promise.all([
     readFile(new URL("../public/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../public/data.js", import.meta.url), "utf8"),
     readFile(new URL("../app/api/entries/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(
@@ -65,8 +66,11 @@ test("accepts and preserves a directly entered place name", async () => {
   ]);
 
   assert.match(app, /label\.textContent = '직접 입력하기'/);
-  assert.match(app, /confirmPlace\(customPlaceId\(name\), 'custom', name\)/);
+  assert.match(app, /title\.textContent = '현재 위치를 확인했어요'/);
+  assert.match(app, /knownPlace \? knownPlace\.id : customPlaceId\(name\)/);
   assert.match(app, /placeName: state\.placeName/);
+  assert.doesNotMatch(app, /findCandidates|distanceMeters|placeRow/);
+  assert.doesNotMatch(data, /lat:|lng:|radius:|ACCURACY_LIMIT/);
   assert.match(route, /place_name AS placeName/);
   assert.match(route, /placeId === customPlaceId\(requestedPlaceName\)/);
   assert.match(schema, /placeName: text\("place_name"\)/);
