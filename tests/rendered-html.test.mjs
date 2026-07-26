@@ -112,6 +112,24 @@ test("shows real visitor entry times in Korea time without inventing sample time
   assert.match(app, /\.replace\('PM', '오후'\)/);
   assert.match(app, /if \(!Number\.isFinite\(entry\.createdAt\)\) return formatDate\(entry\.date\)/);
   assert.match(app, /sheetDate'\)\.textContent = formatEntryDate\(entry\)/);
-  assert.match(turnipApp, /\/app\.js\?v=entry-time-20260726/);
-  assert.match(layout, /\/app\.js\?v=entry-time-20260726/);
+  assert.match(turnipApp, /\/app\.js\?v=plant-haptic-20260726/);
+  assert.match(layout, /\/app\.js\?v=plant-haptic-20260726/);
+});
+
+test("adds subtle planting feedback only after a successful save", async () => {
+  const [app, styles] = await Promise.all([
+    readFile(new URL("../public/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(app, /function playPlantSuccessFeedback\(\)/);
+  assert.match(app, /prefers-reduced-motion: reduce/);
+  assert.match(app, /typeof navigator\.vibrate !== 'function'/);
+  assert.match(app, /navigator\.vibrate\(40\)/);
+  assert.match(
+    app,
+    /state\.sharedEntries\.push\(entry\);\s+playPlantSuccessFeedback\(\)/,
+  );
+  assert.match(styles, /animation: plantSettle \.62s/);
+  assert.match(styles, /@keyframes plantSettle/);
 });

@@ -998,11 +998,13 @@ body {
   margin-left: -52px;      /* 가로 가운데 (너비의 절반) */
   width: 104px;
   aspect-ratio: var(--ratio-leaf);
-  animation: sprout .6s var(--ease) both;
+  animation: plantSettle .62s var(--ease) both;
 }
-@keyframes sprout {
-  from { transform: translateY(14px) scale(.7); opacity: 0; }
-  to   { transform: none; opacity: 1; }
+@keyframes plantSettle {
+  0%   { transform: translateY(-18px) scale(.92); opacity: 0; }
+  58%  { transform: translateY(7px) scale(1.03); opacity: 1; }
+  78%  { transform: translateY(-3px) scale(.99); }
+  100% { transform: none; opacity: 1; }
 }
 
 .done__copy {

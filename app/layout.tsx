@@ -100,7 +100,7 @@ export default function RootLayout({
         <link rel="preload" href="/data.js" as="script" />
         <link
           rel="preload"
-          href="/app.js?v=entry-time-20260726"
+          href="/app.js?v=plant-haptic-20260726"
           as="script"
         />
       </head>

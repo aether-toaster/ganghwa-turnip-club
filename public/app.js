@@ -94,6 +94,17 @@ function formatEntryDate(entry) {
     .replace('PM', '오후');
 }
 
+function playPlantSuccessFeedback() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (typeof navigator.vibrate !== 'function') return;
+
+  try {
+    navigator.vibrate(40);
+  } catch {
+    // 진동을 지원하지 않거나 차단한 브라우저에서는 시각 효과만 사용합니다.
+  }
+}
+
 let toastTimer = null;
 function showToast(message) {
   const el = $('#toast');
@@ -800,6 +811,7 @@ async function plantTurnip() {
     }
     entry = payload.entry;
     state.sharedEntries.push(entry);
+    playPlantSuccessFeedback();
   } catch (err) {
     console.warn('순무를 저장하지 못했어요.', err);
     state.isSubmitting = false;
