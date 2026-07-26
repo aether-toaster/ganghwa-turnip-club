@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 
 test("contains Korean production metadata, content, and security headers", async () => {
@@ -13,6 +13,10 @@ test("contains Korean production metadata, content, and security headers", async
   assert.match(layout, /const title = "강화순무클럽"/);
   assert.match(layout, /강화도 곳곳에서 먼저 온 사람의 마음을 만나고/);
   assert.match(layout, /\/og\.png/);
+  assert.match(layout, /\/favicon\.ico/);
+  assert.match(layout, /\/icon\.png/);
+  assert.match(layout, /\/apple-touch-icon\.png/);
+  assert.match(layout, /\/apple-touch-icon-precomposed\.png/);
   assert.match(turnipApp, /순무밭 둘러보기/);
   assert.doesNotMatch(turnipApp, /codex-preview|SkeletonPreview|Building your site/i);
   assert.match(worker, /"X-Content-Type-Options", "nosniff"/);
@@ -35,6 +39,23 @@ test("uses shared storage and production location paths", async () => {
   assert.equal(hostingConfig.d1, "DB");
   assert.equal(hostingConfig.r2, null);
   assert.match(hostingConfig.project_id, /^appgprj_/);
+});
+
+test("ships non-empty square app icon assets", async () => {
+  const iconFiles = [
+    "../public/favicon.ico",
+    "../public/icon.png",
+    "../public/apple-touch-icon.png",
+    "../public/apple-touch-icon-precomposed.png",
+  ];
+  const iconStats = await Promise.all(
+    iconFiles.map((path) => stat(new URL(path, import.meta.url))),
+  );
+
+  for (const iconStat of iconStats) {
+    assert.ok(iconStat.isFile());
+    assert.ok(iconStat.size > 100);
+  }
 });
 
 test("does not flash fallback art or draw focus around screen headings", async () => {

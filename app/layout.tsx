@@ -24,8 +24,17 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: title,
     alternates: { canonical: "/" },
     icons: {
-      icon: "/assets/turnips/turnip-main%20purple.png",
-      apple: "/assets/turnips/turnip-main%20purple.png",
+      icon: [
+        { url: "/favicon.ico", sizes: "32x32" },
+        { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      ],
+      apple: [
+        {
+          url: "/apple-touch-icon.png",
+          type: "image/png",
+          sizes: "180x180",
+        },
+      ],
     },
     openGraph: {
       type: "website",
@@ -67,6 +76,10 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <head>
+        <link
+          rel="apple-touch-icon-precomposed"
+          href="/apple-touch-icon-precomposed.png"
+        />
         <link
           rel="preload"
           href="/assets/fonts/PretendardVariable.subset.woff2"
