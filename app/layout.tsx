@@ -98,7 +98,11 @@ export default function RootLayout({
           as="image"
         />
         <link rel="preload" href="/data.js" as="script" />
-        <link rel="preload" href="/app.js" as="script" />
+        <link
+          rel="preload"
+          href="/app.js?v=entry-time-20260726"
+          as="script"
+        />
       </head>
       <body>{children}</body>
     </html>

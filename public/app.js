@@ -77,6 +77,23 @@ function formatDate(dateStr) {
   return `${y}년 ${Number(m)}월 ${Number(d)}일`;
 }
 
+function formatEntryDate(entry) {
+  if (!Number.isFinite(entry.createdAt)) return formatDate(entry.date);
+
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
+    .format(entry.createdAt)
+    .replace('AM', '오전')
+    .replace('PM', '오후');
+}
+
 let toastTimer = null;
 function showToast(message) {
   const el = $('#toast');
@@ -494,7 +511,7 @@ function openSheet(id) {
   $('#sheetNick').textContent = entry.nickname;
   $('#sheetText').textContent = entry.text;
   $('#sheetPlace').textContent = placeName(entry.placeId, entry.placeName);
-  $('#sheetDate').textContent = formatDate(entry.date);
+  $('#sheetDate').textContent = formatEntryDate(entry);
   const sheet = $('#sheet');
   sheet.classList.remove('is-opening', 'is-dragging', 'is-returning');
   sheet.style.transform = '';

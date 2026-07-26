@@ -97,3 +97,21 @@ test("accepts and preserves a directly entered place name", async () => {
   assert.match(schema, /placeName: text\("place_name"\)/);
   assert.match(migration, /ALTER TABLE `entries` ADD `place_name` text/);
 });
+
+test("shows real visitor entry times in Korea time without inventing sample times", async () => {
+  const [app, turnipApp, layout] = await Promise.all([
+    readFile(new URL("../public/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../app/TurnipApp.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(app, /function formatEntryDate\(entry\)/);
+  assert.match(app, /timeZone: 'Asia\/Seoul'/);
+  assert.match(app, /minute: '2-digit'/);
+  assert.match(app, /\.replace\('AM', '오전'\)/);
+  assert.match(app, /\.replace\('PM', '오후'\)/);
+  assert.match(app, /if \(!Number\.isFinite\(entry\.createdAt\)\) return formatDate\(entry\.date\)/);
+  assert.match(app, /sheetDate'\)\.textContent = formatEntryDate\(entry\)/);
+  assert.match(turnipApp, /\/app\.js\?v=entry-time-20260726/);
+  assert.match(layout, /\/app\.js\?v=entry-time-20260726/);
+});
